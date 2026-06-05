@@ -1,47 +1,45 @@
-#include <windows.h>
+#include <iostream>
+#include <fstream>
+#include <filesystem>
+#include <string>
 
-LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
-   switch (uMsg) {
-       case WM_DESTROY:
-           PostQuitMessage(0);
-           return 0;
-       case WM_PAINT: {
-           PAINTSTRUCT ps;
-           HDC hdc = BeginPaint(hwnd, &ps);
-           FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
-           EndPaint(hwnd, &ps);
-       }
-       return 0;
-   }
-   return DefWindowProc(hwnd, uMsg, wParam, lParam);
+namespace MakeFile {
+    bool CreateSourceFile(std::string fileName);
+    bool CreateHeaderFile(std::string fileName);
+    bool LibraryExists(std::string libName);
+    bool CreateLibrary(std::string libName);
+};
+
+std::filesystem::path FILE_DIRECTORY = std::filesystem::current_path();
+
+bool MakeFile::CreateSourceFile(std::string fileName) {
+    std::string realPath = (FILE_DIRECTORY / (fileName + ".cpp")).string();
+    if (std::filesystem::exists(realPath)) return false;
+    std::fstream fs(realPath, std::ios::out);
+    if (fs) { fs.close(); return true; }
+    return false;
 }
 
-int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
-   const wchar_t CLASS_NAME[] = L"Sample Window Class";
-   WNDCLASS wc = {};
-   wc.lpfnWndProc = WindowProc;
-   wc.hInstance = hInstance;
-   wc.lpszClassName = CLASS_NAME;
-   RegisterClass(&wc);
-   HWND hwnd = CreateWindowEx(
-       0,
-       CLASS_NAME,
-       L"Test window",
-       WS_OVERLAPPEDWINDOW,
-       CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
-       NULL,
-       NULL,
-       hInstance,
-       NULL
-   );
-   if (hwnd == NULL) {
-       return 0;
-   }
-   ShowWindow(hwnd, nCmdShow);
-   MSG msg = {};
-   while (GetMessage(&msg, NULL, 0, 0)) {
-       TranslateMessage(&msg);
-       DispatchMessage(&msg);
-   }
-   return 0;
+bool MakeFile::CreateHeaderFile(std::string fileName) {
+    std::string realPath = (FILE_DIRECTORY / (fileName + ".h")).string();
+    if (std::filesystem::exists(realPath)) return false;
+    std::fstream fs(realPath, std::ios::out);
+    if (fs) { fs.close(); return true; }
+    return false;
+}
+
+bool MakeFile::LibraryExists(std::string libName) {
+    return std::filesystem::exists(FILE_DIRECTORY / (libName + ".cpp"))
+        && std::filesystem::exists(FILE_DIRECTORY / (libName + ".h"));
+}
+
+bool MakeFile::CreateLibrary(std::string libName) {
+    MakeFile::CreateSourceFile(libName);
+    MakeFile::CreateHeaderFile(libName);
+    return MakeFile::LibraryExists(libName);
+}
+
+int main() {
+    MakeFile::CreateLibrary("Logging");
+    return 0;
 }
